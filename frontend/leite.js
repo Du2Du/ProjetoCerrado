@@ -862,48 +862,18 @@ function graficoBarrasAgrupadas(id, categoria, series, sufixo = "", horizontal =
   chart.appear(800, 80);
 }
 // Cria uma pizza e mantém legenda e fatias sincronizadas nas atualizações.
-function graficoPizza(id, categoria, valor, alturaSemLegenda = 0) {
-  const elemento = document.getElementById(id);
-  if (!elemento) return;
+function graficoPizza(id, categoria, valor, legendaVertical = false) {
+  if (!document.getElementById(id)) return;
   const root = criarRoot(id);
   const chart = root.container.children.push(am5percent.PieChart.new(root, { layout: root.verticalLayout, innerRadius: am5.percent(55) }));
-  const s = chart.series.push(am5percent.PieSeries.new(root, { valueField: valor, categoryField: categoria }));
-  s.labels.template.setAll({ fontSize: 10, fontFamily: "Arial,sans-serif" });
-  s.slices.template.setAll({ interactive: true, tooltipText: "" });
-  s.get("colors").set("colors", P.map(c => am5.color(c)));
-  const l = chart.children.push(am5.Legend.new(root, { centerX: am5.p50, x: am5.p50, marginTop: 10 }));
-  l.labels.template.setAll({ fontSize: 10, fontFamily: "Arial,sans-serif" });
-  let categoriasVisiveis = 0;
-  const ajustarLegenda = () => {
-    const largura = elemento.clientWidth || 260;
-    const alturaItem = largura < 270 ? 42 : 34;
-    const alturaLegenda = categoriasVisiveis * alturaItem;
-    l.labels.template.set("maxWidth", Math.max(80, largura - 100));
-    l.itemContainers.template.set("height", alturaItem);
-    l.set("height", alturaLegenda);
-    const altura = `${alturaSemLegenda + alturaLegenda}px`;
-    if (elemento.style.height !== altura) {
-      elemento.style.height = altura;
-      root.resize();
-    }
-  };
-  if (alturaSemLegenda) {
-    s.labels.template.set("forceHidden", true);
-    s.ticks.template.set("forceHidden", true);
-    l.set("layout", root.verticalLayout);
-    l.labels.template.set("oversizedBehavior", "wrap");
-    chart.events.on("boundschanged", ajustarLegenda);
-  }
+  const serie = chart.series.push(am5percent.PieSeries.new(root, { valueField: valor, categoryField: categoria }));
+  serie.get("colors").set("colors", P.map(cor => am5.color(cor)));
+  const atualizarLegenda = criarLegendaRosca(serie, legendaVertical);
   graficos[id] = {
-    // Substitui fatias e reconstrói a legenda com os novos itens.
     update(data) {
-      s.data.setAll(data);
-      l.data.setAll(s.dataItems);
+      serie.data.setAll(data);
+      atualizarLegenda();
       atualizarAvisoLeite(id, data.length > 0);
-      if (alturaSemLegenda) {
-        categoriasVisiveis = data.length;
-        ajustarLegenda();
-      }
     }
   };
   chart.appear(800, 80);
@@ -917,7 +887,7 @@ function inicializarEstruturaGraficos() {
   graficoBarras("chartVacasRegiao", "regiao", "quantidadeVacasOrdenhadas", true);
   graficoLinhas("chartVacasRegiaoSerie", "ano", SERIES_REGIAO);
   graficoLinhas("chartGoiasMeso", "ano", SERIES_MESO);
-  graficoPizza("chartGoiasMesoPie", "mesorregiao", "producao", 280);
+  graficoPizza("chartGoiasMesoPie", "mesorregiao", "producao", true);
   graficoBarrasAgrupadas("chartVacasGoias", "mesorregiao", [{ nome: "Início", campo: "Início" }, { nome: "Fim", campo: "Fim" }], "", true);
   graficoLinhas("chartVacasMesoSerie", "ano", SERIES_VACAS_MESO, "", 370);
   graficoBarras("chartLeiteProducaoCO", "estado", "producaoLeiteMilhoesLitros", false, " mil L");

@@ -113,6 +113,60 @@ function ativarTooltipDeSeries(chart, root, distancia = "xy") {
     cursor.lineY.set("visible", false);
 }
 
+// A legenda fica fora do canvas para que cada categoria seja um botão real.
+function criarLegendaRosca(serie, vertical = false) {
+    const legenda = document.createElement("div");
+    legenda.className = vertical ? "chart-legend chart-legend--vertical" : "chart-legend";
+    legenda.setAttribute("role", "group");
+    legenda.setAttribute("aria-label", "Fatias visíveis no gráfico");
+    legenda.hidden = true;
+    const { root } = serie;
+    root.dom.after(legenda);
+    root.addDisposer({ dispose: () => legenda.remove() });
+
+    serie.labels.template.set("forceHidden", true);
+    serie.ticks.template.set("forceHidden", true);
+    serie.slices.template.setAll({ interactive: true, cursorOverStyle: "pointer", toggleKey: "none", tooltipText: "" });
+
+    const botoes = new Map();
+    serie.slices.template.events.on("click", ({ target }) => {
+        botoes.get(target.dataItem)?.click();
+    });
+    const percentual = new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return () => {
+        const itens = serie.dataItems;
+        const total = itens.reduce((soma, item) => soma + Math.abs(item.get("value", 0)), 0);
+        botoes.clear();
+        legenda.replaceChildren(...itens.map(item => {
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.className = "chart-legend__item";
+            botao.setAttribute("aria-pressed", String(!item.isHidden()));
+
+            const marca = document.createElement("span");
+            marca.className = "chart-legend__swatch";
+            marca.style.setProperty("--cor-fatia", item.get("fill")?.toCSSHex() || "currentColor");
+            marca.setAttribute("aria-hidden", "true");
+            const rotulo = document.createElement("span");
+            rotulo.className = "chart-legend__label";
+            rotulo.textContent = item.get("category");
+            const valor = document.createElement("span");
+            valor.className = "chart-legend__value";
+            valor.textContent = percentual.format(total ? item.get("value", 0) / total : 0);
+            botao.append(marca, rotulo, valor);
+
+            botao.addEventListener("click", () => {
+                const mostrar = botao.getAttribute("aria-pressed") === "false";
+                botao.setAttribute("aria-pressed", String(mostrar));
+                if (mostrar) item.show(0); else item.hide(0);
+            });
+            botoes.set(item, botao);
+            return botao;
+        }));
+        legenda.hidden = !itens.length;
+    };
+}
+
 function quebrarRotulosDeBarrasHorizontais(rotulos, chart, elemento) {
     rotulos.setAll({ oversizedBehavior: "wrap", maxWidth: 260 });
     chart.events.on("boundschanged", () => {

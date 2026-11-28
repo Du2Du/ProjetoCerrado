@@ -15,14 +15,14 @@ const DADOS_CORTE = {
 };
 
 const rootsGraficosCorte = new Map();
+const nomesEstadosCorte = new Map(Array.from(codigosUfPainel, ([nome, sigla]) => [sigla, nome]));
 
 // Fonte única dos filtros. A interface é sempre redesenhada a partir deste objeto.
 const filtrosCorte = {
   indicador: "all",
   anoInicio: null,
   anoFim: null,
-  ufs: new Set(),
-  municipiosPastagens: new Set(),
+  estados: new Set(),
   trimestre: "all",
   metricaAbate: "quantidade"
 };
@@ -41,7 +41,6 @@ function formatarMilhoes(valor) { return Math.round((valor / 1000000) * 100) / 1
 function periodoLabel() { return filtrosCorte.anoInicio ? `${filtrosCorte.anoInicio}–${filtrosCorte.anoFim}` : "sem período"; }
 // Informa se um ano pertence ao intervalo atualmente selecionado.
 function dentroPeriodo(ano) { return Number(ano) >= filtrosCorte.anoInicio && Number(ano) <= filtrosCorte.anoFim; }
-// Normaliza nomes completos e siglas para a mesma chave de filtro.
 // Atualiza um texto somente quando o elemento existe na página atual.
 function atualizarTexto(id, texto) { const el = porId(id); if (el) el.textContent = texto; }
 
@@ -69,7 +68,7 @@ function limparGrafico(id) {
 // Substitui um gráfico sem conteúdo por uma mensagem de estado vazio.
 function mostrarSemDadosChart(id, mensagem = avisoSemDadosGrafico) {
   limparGrafico(id);
-  const filtroAtivo = filtrosCorte.indicador !== "all" || filtrosCorte.ufs.size || filtrosCorte.trimestre !== "all"
+  const filtroAtivo = filtrosCorte.indicador !== "all" || filtrosCorte.estados.size || filtrosCorte.trimestre !== "all"
     || filtrosCorte.metricaAbate !== "quantidade" || periodoGraficoFiltrado("filtroAnoInicioCorte", "filtroAnoFimCorte");
   mostrarAvisoGrafico(id, mensagem, filtroAtivo);
 }
@@ -104,7 +103,7 @@ function anosDisponiveisCorte() {
   return [...anos].sort((a, b) => a - b);
 }
 
-// Transpõe registros por UF para linhas anuais consumidas pelo amCharts.
+// Transpõe registros por estado para linhas anuais consumidas pelo amCharts.
 function dadosSeriePorAno(dados, campoNome, anos, transformador = valor => valor) {
   return anos.map(ano => {
     const linha = { ano: String(ano) };
@@ -142,13 +141,10 @@ function criarPizza(id, dados, categoria, valor) {
   const root = criarRoot(id);
   const chart = root.container.children.push(am5percent.PieChart.new(root, { layout: root.verticalLayout, innerRadius: am5.percent(55) }));
   const serie = chart.series.push(am5percent.PieSeries.new(root, { valueField: valor, categoryField: categoria }));
-  serie.slices.template.setAll({ interactive: true, tooltipText: "" });
-  serie.labels.template.setAll({ fontSize: 10, fontFamily: "Arial,sans-serif" });
   serie.get("colors").set("colors", PALETA_CORTE.map(cor => am5.color(cor)));
+  const atualizarLegenda = criarLegendaRosca(serie);
   serie.data.setAll(filtrados);
-  const legend = chart.children.push(am5.Legend.new(root, { centerX: am5.p50, x: am5.p50, marginTop: 10 }));
-  legend.labels.template.setAll({ fontSize: 10, fontFamily: "Arial,sans-serif" });
-  legend.data.setAll(serie.dataItems);
+  atualizarLegenda();
   chart.appear(600, 60);
 }
 
@@ -156,12 +152,12 @@ function criarPizza(id, dados, categoria, valor) {
 function criarGraficoRebanho() {
   // Converte a resposta "larga" (um campo para cada ano) no formato esperado
   // pelas séries do amCharts e usa o último ano na pizza de participação.
-  const dadosBase = DADOS_CORTE.rebanhoCorte.filter(item => ufSelecionadaCorte(item.estado));
+  const dadosBase = DADOS_CORTE.rebanhoCorte.filter(item => estadoSelecionadoCorte(item.estado));
   const anos = anosDeObjetoSerie(dadosBase).filter(dentroPeriodo);
   const estados = dadosBase.map(item => item.estado);
   atualizarTexto("subRebanhoCorte", `Milhões de cabeças (${periodoLabel()})`);
   if (!anos.length) {
-    atualizarTexto("tituloRebanhoPartic", "Participação no Rebanho das UFs Exibidas");
+    atualizarTexto("tituloRebanhoPartic", "Participação no Rebanho dos Estados Exibidos");
     const mensagem = dadosBase.length ? "Não há dados de rebanho no período escolhido." : "Não há dados de rebanho para os estados escolhidos.";
     mostrarSemDadosChart("chartRebanhoCorte", mensagem);
     mostrarSemDadosChart("chartRebanhoPartic", mensagem);
@@ -170,16 +166,16 @@ function criarGraficoRebanho() {
   criarLinhas("chartRebanhoCorte", dadosSeriePorAno(dadosBase, "estado", anos, formatarMilhoes), "ano", estados, " mi cab.");
 
   const anoFinal = Math.max(...anos);
-  atualizarTexto("tituloRebanhoPartic", `Participação no Rebanho das UFs Exibidas (${anoFinal || filtrosCorte.anoFim})`);
-  const ufsParticipacao = DADOS_CORTE.rebanhoCorte
+  atualizarTexto("tituloRebanhoPartic", `Participação no Rebanho dos Estados Exibidos (${anoFinal || filtrosCorte.anoFim})`);
+  const estadosParticipacao = DADOS_CORTE.rebanhoCorte
     .filter(item => !["Brasil", "Centro-Oeste"].includes(item.estado) && item[anoFinal] > 0)
     .map(item => ({ estado: item.estado, quantidadeCabecas: item[anoFinal] }));
-  const ufsSelecionadas = ufsParticipacao.filter(item => ufSelecionadaCorte(item.estado));
-  if (!ufsSelecionadas.length) {
+  const estadosSelecionados = estadosParticipacao.filter(item => estadoSelecionadoCorte(item.estado));
+  if (!estadosSelecionados.length) {
     mostrarSemDadosChart("chartRebanhoPartic", "Selecione um estado para ver a participação no rebanho.");
     return;
   }
-  const dadosParticipacao = participacaoComComplemento(ufsParticipacao, ufsSelecionadas, "estado", "quantidadeCabecas", "Demais UFs");
+  const dadosParticipacao = participacaoComComplemento(estadosParticipacao, estadosSelecionados, "estado", "quantidadeCabecas", "Demais estados");
   criarPizza("chartRebanhoPartic", dadosParticipacao, "estado", "quantidadeCabecas");
 }
 
@@ -188,26 +184,26 @@ function criarGraficoAbate() {
   // Quando todos os trimestres estão selecionados, anos incompletos são omitidos
   // para que a comparação anual não misture totais parciais com totais fechados.
   const series = seriesAbateCorte(filtrosCorte.trimestre, campoAbateCorte());
-  const ufs = series.filter(item => ufSelecionadaCorte(item.estado)).map(item => item.estado);
-  const dados = series.filter(item => ufs.includes(item.estado));
+  const dados = series.filter(item => estadoSelecionadoCorte(item.estado));
+  const estados = dados.map(item => item.estado);
   const anos = anosDeObjetoSerie(dados);
   const acumulado = dadosSeriePorAno(dados, "estado", anos, formatarMilhoes);
   const sufixo = filtrosCorte.metricaAbate === "peso" ? " mil t" : " mi cab.";
   const trimestre = filtrosCorte.trimestre === "all" ? "todos os trimestres" : `${filtrosCorte.trimestre} trimestre`;
   atualizarTexto("subAbateBovinos", `${filtrosCorte.metricaAbate === "peso" ? "Peso total das carcaças" : "Cabeças abatidas"} · ${trimestre} · ${periodoLabel()}`);
   if (!anos.length) {
-    const registros = DADOS_CORTE.abateBovinos.filter(item => ufSelecionadaCorte(item.estado) && temMedicao(item[campoAbateCorte()]));
+    const registros = DADOS_CORTE.abateBovinos.filter(item => estadoSelecionadoCorte(item.estado) && temMedicao(item[campoAbateCorte()]));
     if (!registros.length) return mostrarSemDadosChart("chartAbateBovinos", "Não há dados de abate para os estados escolhidos.");
     const temAnoParcial = filtrosCorte.trimestre === "all" && registros.some(item => dentroPeriodo(item.ano));
     const mensagem = temAnoParcial ? "O total anual precisa dos dados dos quatro trimestres. Escolha um trimestre ou outro período."
       : "Não há dados de abate para o período e o trimestre escolhidos.";
     return mostrarSemDadosChart("chartAbateBovinos", mensagem);
   }
-  criarLinhas("chartAbateBovinos", acumulado, "ano", ufs, sufixo);
+  criarLinhas("chartAbateBovinos", acumulado, "ano", estados, sufixo);
 }
 
-function ufSelecionadaCorte(uf) {
-  return !filtrosCorte.ufs.size || filtrosCorte.ufs.has(codigoUfPainel(uf));
+function estadoSelecionadoCorte(estado) {
+  return !filtrosCorte.estados.size || filtrosCorte.estados.has(estado);
 }
 
 function campoAbateCorte() {
@@ -215,16 +211,16 @@ function campoAbateCorte() {
 }
 
 function seriesAbateCorte(trimestre, campo, limitarPeriodo = true) {
-  const porUf = new Map();
+  const porEstado = new Map();
   for (const item of DADOS_CORTE.abateBovinos) {
     if ((limitarPeriodo && !dentroPeriodo(item.ano)) || !temMedicao(item[campo])) continue;
     if (trimestre !== "all" && item.trimestre !== trimestre) continue;
-    if (!porUf.has(item.estado)) porUf.set(item.estado, new Map());
-    const anos = porUf.get(item.estado);
+    if (!porEstado.has(item.estado)) porEstado.set(item.estado, new Map());
+    const anos = porEstado.get(item.estado);
     if (!anos.has(item.ano)) anos.set(item.ano, new Map());
     anos.get(item.ano).set(item.trimestre, Number(item[campo]));
   }
-  return [...porUf].map(([estado, anos]) => {
+  return [...porEstado].map(([estado, anos]) => {
     const linha = { estado };
     for (const [ano, trimestres] of anos) {
       if (trimestre !== "all" || trimestres.size === 4) {
@@ -235,9 +231,9 @@ function seriesAbateCorte(trimestre, campo, limitarPeriodo = true) {
   }).filter(item => Object.keys(item).length > 1);
 }
 
-function valoresUfsCorte() {
+function valoresEstadosCorte() {
   const dados = [...DADOS_CORTE.rebanhoCorte, ...DADOS_CORTE.abateBovinos];
-  return [...new Set(dados.map(item => codigoUfPainel(item.estado)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return [...new Set(dados.map(item => item.estado))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
 // Resume uma seleção múltipla no texto curto exibido pelo botão do dropdown.
@@ -247,69 +243,35 @@ function labelSelecao(set, total, todosLabel) {
   return `${set.size} selecionados`;
 }
 
-// Reconstrói um dropdown pesquisável e conecta cada checkbox ao estado central.
-function renderizarMultiselect({ menuId, buscaId, botaoId, valores, selecionados, todosLabel, label = v => v, onChange }) {
-  const menu = porId(menuId);
-  const busca = porId(buscaId);
-  const botao = porId(botaoId);
-  if (!menu || !botao) return;
-  const termo = (busca?.value || "").toLocaleLowerCase("pt-BR");
-  const visiveis = valores.filter(valor => label(valor).toLocaleLowerCase("pt-BR").includes(termo));
-  botao.textContent = labelSelecao(selecionados, valores.length, todosLabel);
-  menu.replaceChildren(...visiveis.map(valor => {
+// Exibe os estados disponíveis e permite filtrar pelos nomes da API.
+function renderizarFiltroEstadosCorte() {
+  const valores = valoresEstadosCorte();
+  const selecionados = filtrosCorte.estados;
+  for (const estado of selecionados) {
+    if (!valores.includes(estado)) selecionados.delete(estado);
+  }
+
+  const menu = porId("filtroEstadoCorteMenu");
+  const botao = porId("filtroEstadoCorteBtn");
+  const termo = porId("buscaEstadoCorte").value.toLocaleLowerCase("pt-BR");
+  const visiveis = valores.filter(estado => estado.toLocaleLowerCase("pt-BR").includes(termo));
+  botao.disabled = !valores.length;
+  botao.textContent = labelSelecao(selecionados, valores.length, "Todos");
+  menu.replaceChildren(...visiveis.map(estado => {
     const opcao = document.createElement("label");
     opcao.className = "filter-option";
     const input = document.createElement("input");
     input.type = "checkbox";
-    input.value = valor;
-    input.checked = selecionados.has(valor);
-    const texto = document.createElement("span");
-    texto.textContent = label(valor);
-    opcao.append(input, texto);
+    input.value = estado;
+    input.checked = selecionados.has(estado);
+    input.addEventListener("change", () => {
+      if (input.checked) selecionados.add(estado); else selecionados.delete(estado);
+      atualizarDashboardCorte();
+    });
+    opcao.append(input, estado);
     return opcao;
   }));
   if (!visiveis.length) menu.textContent = "Nenhum resultado";
-  menu.querySelectorAll('input[type="checkbox"]').forEach(input => {
-    input.addEventListener("change", () => {
-      if (input.checked) selecionados.add(input.value); else selecionados.delete(input.value);
-      onChange?.();
-      atualizarDashboardCorte();
-    });
-  });
-}
-
-// Configura o multiselect de UF com os valores derivados das respostas da API.
-function renderizarFiltrosMultiselect() {
-  const valores = valoresUfsCorte();
-  filtrosCorte.ufs = new Set([...filtrosCorte.ufs].filter(uf => valores.includes(uf)));
-  porId("filtroUfCorteBtn").disabled = !valores.length;
-  renderizarMultiselect({
-    menuId: "filtroUfCorteMenu",
-    buscaId: "buscaUfCorte",
-    botaoId: "filtroUfCorteBtn",
-    valores,
-    selecionados: filtrosCorte.ufs,
-    todosLabel: "Todos"
-  });
-}
-
-function atualizarPastagensCorte() {
-  const linhas = Array.from(porId("tabelaPastagensCorte").tBodies[0].rows);
-  const selecionados = filtrosCorte.municipiosPastagens;
-  const municipios = linhas.map(linha => {
-    const municipio = linha.cells[1].textContent.trim();
-    linha.hidden = selecionados.size > 0 && !selecionados.has(municipio);
-    return municipio;
-  });
-  porId("filtroMunicipioPastagensCorteBtn").disabled = !municipios.length;
-  renderizarMultiselect({
-    menuId: "filtroMunicipioPastagensCorteMenu",
-    buscaId: "buscaMunicipioPastagensCorte",
-    botaoId: "filtroMunicipioPastagensCorteBtn",
-    valores: municipios,
-    selecionados,
-    todosLabel: "Todos"
-  });
 }
 
 // Mantém o período escolhido quando ele ainda existe no indicador ativo.
@@ -334,11 +296,16 @@ function atualizarChipsFiltros() {
   const chips = [];
   if (filtrosCorte.anoInicio) chips.push(`Período: ${periodoLabel()}`);
   if (filtrosCorte.indicador !== "all") chips.push(`Indicador: ${filtrosCorte.indicador}`);
-  if (filtrosCorte.ufs.size) chips.push(`UF: ${[...filtrosCorte.ufs].join(", ")}`);
+  if (filtrosCorte.estados.size) chips.push(`Estado: ${[...filtrosCorte.estados].join(", ")}`);
   if (filtrosCorte.indicador !== "rebanho" && filtrosCorte.trimestre !== "all") {
     chips.push(`Trimestre do abate: ${filtrosCorte.trimestre}`);
   }
-  el.innerHTML = chips.map(chip => `<span class="filter-chip">${chip}</span>`).join("");
+  el.replaceChildren(...chips.map(chip => {
+    const elemento = document.createElement("span");
+    elemento.className = "filter-chip";
+    elemento.textContent = chip;
+    return elemento;
+  }));
 }
 
 function categoriaVisivelCorte(categoria) {
@@ -350,8 +317,8 @@ function categoriaVisivelCorte(categoria) {
 // Atualiza gráficos, destaques e tabelas do indicador selecionado.
 function atualizarVisibilidadeIndicador() {
   document.querySelectorAll('[data-filter-group="indicador"] .filter-btn').forEach(btn => btn.classList.toggle("active", btn.dataset.filter === filtrosCorte.indicador));
-  const somenteAgregados = filtrosCorte.ufs.size > 0
-    && [...filtrosCorte.ufs].every(uf => ["Brasil", "Centro-Oeste"].includes(uf));
+  const somenteAgregados = filtrosCorte.estados.size > 0
+    && [...filtrosCorte.estados].every(estado => ["Brasil", "Centro-Oeste"].includes(estado));
   const colunaParticipacao = porId("chartRebanhoPartic")?.closest("[data-category]");
   document.querySelectorAll("[data-category]").forEach(coluna => {
     const participacaoIncompativel = somenteAgregados && coluna === colunaParticipacao;
@@ -380,17 +347,14 @@ function renderizarAbaAtivaCorte() {
 function atualizarDashboardCorte() {
   const aba = document.querySelector("[data-tab-content].active")?.id;
   const abaDados = aba === "ct-rebanho";
-  const abaPastagens = aba === "ct-pastagens";
-  ["filtroAnoInicioCorte", "filtroUfCorteBtn"].forEach(id => {
+  ["filtroAnoInicioCorte", "filtroEstadoCorteBtn"].forEach(id => {
     porId(id)?.closest(".filter-cluster").classList.toggle("is-filter-hidden", !abaDados);
   });
   porId("filtroTrimestreCorte")?.closest(".filter-cluster").classList
     .toggle("is-filter-hidden", !abaDados || filtrosCorte.indicador === "rebanho");
-  porId("filtroMunicipioPastagensCorte").classList.toggle("is-filter-hidden", !abaPastagens);
   porId("filtroMetricaAbate").disabled = filtrosCorte.indicador === "rebanho";
   porId("filtrosAtivosCorte").classList.toggle("is-filter-hidden", !abaDados);
   atualizarVisibilidadeIndicador();
-  if (abaPastagens) atualizarPastagensCorte();
   if (!abaDados) return;
 
   // Centraliza toda atualização visual: corrige o período, redesenha a aba
@@ -401,7 +365,7 @@ function atualizarDashboardCorte() {
     porId("filtroAnoFimCorte").value = filtrosCorte.anoFim;
   }
   sincronizarAnosCorte();
-  renderizarFiltrosMultiselect();
+  renderizarFiltroEstadosCorte();
   atualizarRebanhoCorte();
   atualizarAbateCorte();
   renderizarAbaAtivaCorte();
@@ -410,22 +374,16 @@ function atualizarDashboardCorte() {
 
 // Restaura o estado inicial dos filtros e solicita uma renderização completa.
 function limparFiltrosCorte() {
-  if (porId("ct-pastagens").classList.contains("active")) {
-    filtrosCorte.municipiosPastagens.clear();
-    porId("buscaMunicipioPastagensCorte").value = "";
-    atualizarPastagensCorte();
-    return;
-  }
   filtrosCorte.indicador = "all";
   filtrosCorte.anoInicio = null;
   filtrosCorte.anoFim = null;
-  filtrosCorte.ufs.clear();
+  filtrosCorte.estados.clear();
   filtrosCorte.trimestre = "all";
   filtrosCorte.metricaAbate = "quantidade";
   porId("filtroTrimestreCorte").value = "all";
   porId("filtroMetricaAbate").value = "quantidade";
-  const buscaUf = porId("buscaUfCorte");
-  if (buscaUf) buscaUf.value = "";
+  const buscaEstado = porId("buscaEstadoCorte");
+  if (buscaEstado) buscaEstado.value = "";
   atualizarDashboardCorte();
 }
 
@@ -436,8 +394,7 @@ function configurarEventosFiltrosCorte() {
   porId("filtroTrimestreCorte")?.addEventListener("change", event => { filtrosCorte.trimestre = event.target.value; atualizarDashboardCorte(); });
   porId("filtroMetricaAbate")?.addEventListener("change", event => { filtrosCorte.metricaAbate = event.target.value; atualizarDashboardCorte(); });
   porId("btnLimparFiltrosCorte")?.addEventListener("click", limparFiltrosCorte);
-  porId("buscaUfCorte")?.addEventListener("input", renderizarFiltrosMultiselect);
-  porId("buscaMunicipioPastagensCorte")?.addEventListener("input", atualizarPastagensCorte);
+  porId("buscaEstadoCorte")?.addEventListener("input", renderizarFiltroEstadosCorte);
 }
 
 window.onFilterChange = function (filterId, group) {
@@ -472,7 +429,10 @@ async function buscarEndpointCorte(nome) {
     if (!resposta.ok) throw new Error(`${nome}: HTTP ${resposta.status}`);
     const dados = await resposta.json();
     if (!Array.isArray(dados) || !dados.length) throw new Error(`${nome}: resposta vazia`);
-    return normalizarEstadoDaApi(dados, { identificarBrasil: true });
+    return normalizarEstadoDaApi(dados, { identificarBrasil: true }).map(item => {
+      const nomeEstado = nomesEstadosCorte.get(item.estado);
+      return nomeEstado ? { ...item, estado: nomeEstado } : item;
+    });
   } finally {
     window.clearTimeout(timeout);
   }
@@ -520,22 +480,22 @@ function atualizarKpiSerieCorte(id, titulo, serie, sufixo = "", compararCobertur
 }
 
 function serieRecorteCorte(series) {
-  const selecionadas = [...filtrosCorte.ufs];
+  const selecionadas = [...filtrosCorte.estados];
   const oficial = series.find(item => item.estado === "Centro-Oeste");
   if (!selecionadas.length && oficial) return oficial;
   if (selecionadas.length === 1) {
-    return series.find(item => ufSelecionadaCorte(item.estado)) || { estado: selecionadas[0] };
+    return series.find(item => estadoSelecionadoCorte(item.estado)) || { estado: selecionadas[0] };
   }
 
   const regional = !selecionadas.length;
   const localidades = series.filter(item => regional ? localidadeCentroOeste(item.estado)
-    : !["Brasil", "Centro-Oeste"].includes(item.estado) && ufSelecionadaCorte(item.estado));
-  const resumo = { estado: regional ? "Centro-Oeste" : "UFs selecionadas", cobertura: {} };
+    : !["Brasil", "Centro-Oeste"].includes(item.estado) && estadoSelecionadoCorte(item.estado));
+  const resumo = { estado: regional ? "Centro-Oeste" : "Estados selecionados", cobertura: {} };
   anosDeObjetoSerie(localidades).forEach(ano => {
     const fontes = localidades.filter(item => Number.isFinite(item[ano]));
     if (!regional && fontes.length !== selecionadas.length) return;
     resumo[ano] = fontes.reduce((total, item) => total + item[ano], 0);
-    if (regional) resumo.cobertura[ano] = fontes.map(item => codigoUfPainel(item.estado)).sort().join(", ");
+    if (regional) resumo.cobertura[ano] = fontes.map(item => item.estado).sort().join(", ");
   });
   return resumo;
 }
@@ -548,7 +508,7 @@ function atualizarRebanhoCorte() {
 
   const tabela = document.querySelector("#tabelaRebanhoCorte table");
   if (!tabela) return;
-  const dados = series.filter(item => ufSelecionadaCorte(item.estado));
+  const dados = series.filter(item => estadoSelecionadoCorte(item.estado));
   const anos = anosDeObjetoSerie(dados).filter(dentroPeriodo);
   const primeiro = anos[0];
   const ultimo = anos.at(-1);
@@ -582,7 +542,7 @@ function atualizarAbateCorte() {
 
   const tabela = document.querySelector("#tabelaAbateCorte table");
   if (!tabela) return;
-  const dados = series.filter(item => ufSelecionadaCorte(item.estado));
+  const dados = series.filter(item => estadoSelecionadoCorte(item.estado));
   const anos = anosDeObjetoSerie(dados);
   const exibidos = anos.filter((_ano, indice) => indice % 2 === 0);
   if (anos.length && exibidos.at(-1) !== anos.at(-1)) exibidos.push(anos.at(-1));

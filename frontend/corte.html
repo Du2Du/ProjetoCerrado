@@ -213,12 +213,12 @@
     <div class="filter-cluster filter-cluster--wide">
       <span class="filter-label">Estado</span>
       <div class="dropdown" data-bs-auto-close="outside">
-        <button id="filtroUfCorteBtn" class="filter-dropdown-btn" type="button" data-bs-toggle="dropdown"
+        <button id="filtroEstadoCorteBtn" class="filter-dropdown-btn" type="button" data-bs-toggle="dropdown"
           data-bs-auto-close="outside" aria-expanded="false">Todos</button>
         <div class="dropdown-menu filter-dropdown-menu">
-          <input id="buscaUfCorte" class="filter-search w-100 mb-2" type="search" placeholder="Buscar estado"
+          <input id="buscaEstadoCorte" class="filter-search w-100 mb-2" type="search" placeholder="Buscar estado"
             aria-label="Buscar estado" />
-          <div id="filtroUfCorteMenu"></div>
+          <div id="filtroEstadoCorteMenu"></div>
         </div>
       </div>
     </div>
@@ -231,19 +231,6 @@
         <option value="3º">3º trimestre</option>
         <option value="4º">4º trimestre</option>
       </select>
-    </div>
-    <div id="filtroMunicipioPastagensCorte" class="filter-cluster filter-cluster--wide is-filter-hidden">
-      <span id="labelMunicipioPastagensCorte" class="filter-label">Município</span>
-      <div class="dropdown" data-bs-auto-close="outside">
-        <button id="filtroMunicipioPastagensCorteBtn" class="filter-dropdown-btn" type="button"
-          data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
-          aria-labelledby="labelMunicipioPastagensCorte filtroMunicipioPastagensCorteBtn">Todos</button>
-        <div class="dropdown-menu filter-dropdown-menu">
-          <input id="buscaMunicipioPastagensCorte" class="filter-search w-100 mb-2" type="search"
-            placeholder="Buscar município" aria-label="Buscar município" />
-          <div id="filtroMunicipioPastagensCorteMenu"></div>
-        </div>
-      </div>
     </div>
     <div class="filter-actions">
       <button id="btnLimparFiltrosCorte" class="filter-action-btn" type="button">Limpar filtros</button>
@@ -318,10 +305,10 @@
             </div>
             <div class="col-lg-4" data-category="rebanho">
               <div class="chart-card" role="figure"
-                aria-label="Gráfico: Participação no rebanho das UFs exibidas">
-                <div id="tituloRebanhoPartic" class="chart-card__title">Participação no Rebanho das UFs Exibidas</div>
-                <div class="chart-card__sub">Percentual do rebanho das UFs com dados no ano</div>
-                <div id="chartRebanhoPartic" class="chart-area chart-area--tall" aria-hidden="true"></div>
+                aria-label="Gráfico: Participação no rebanho dos estados exibidos">
+                <div id="tituloRebanhoPartic" class="chart-card__title">Participação no Rebanho dos Estados Exibidos</div>
+                <div class="chart-card__sub">Percentual do rebanho dos estados com dados no ano</div>
+                <div id="chartRebanhoPartic" class="chart-area chart-area--rosca" aria-hidden="true"></div>
               </div>
             </div>
           </div>
@@ -434,13 +421,13 @@
                   <div class="chart-card__sub">Hectares (2021)</div>
                 </div>
                 <div class="table-responsive">
-                  <table id="tabelaPastagensCorte" class="table table-obs"
+                  <table class="table table-obs"
                     aria-label="Maiores municípios em pastagem do Centro-Oeste">
                     <thead>
                       <tr>
                         <th scope="col">#</th>
                         <th scope="col">Município</th>
-                        <th scope="col">UF</th>
+                        <th scope="col">Estado</th>
                         <th scope="col" class="text-end">Área (ha)</th>
                       </tr>
                     </thead>
@@ -448,61 +435,61 @@
                       <tr>
                         <td><span class="badge-rank">1</span></td>
                         <td>Corumbá</td>
-                        <td>MS</td>
+                        <td>Mato Grosso do Sul</td>
                         <td class="text-end num">1.708.472</td>
                       </tr>
                       <tr>
                         <td><span class="badge-rank badge-rank--2">2</span></td>
                         <td>Ribas do Rio Pardo</td>
-                        <td>MS</td>
+                        <td>Mato Grosso do Sul</td>
                         <td class="text-end num">1.112.048</td>
                       </tr>
                       <tr>
                         <td><span class="badge-rank badge-rank--3">3</span></td>
                         <td>Cáceres</td>
-                        <td>MT</td>
+                        <td>Mato Grosso</td>
                         <td class="text-end num">716.024</td>
                       </tr>
                       <tr>
                         <td>4</td>
                         <td>Juara</td>
-                        <td>MT</td>
+                        <td>Mato Grosso</td>
                         <td class="text-end num">622.871</td>
                       </tr>
                       <tr>
                         <td>5</td>
                         <td>Aquidauana</td>
-                        <td>MS</td>
+                        <td>Mato Grosso do Sul</td>
                         <td class="text-end num">600.028</td>
                       </tr>
                       <tr>
                         <td>6</td>
                         <td>Porto Murtinho</td>
-                        <td>MS</td>
+                        <td>Mato Grosso do Sul</td>
                         <td class="text-end num">538.030</td>
                       </tr>
                       <tr>
                         <td>7</td>
                         <td>Vila Bela da SS. Trindade</td>
-                        <td>MT</td>
+                        <td>Mato Grosso</td>
                         <td class="text-end num">524.943</td>
                       </tr>
                       <tr>
                         <td>8</td>
                         <td>Três Lagoas</td>
-                        <td>MS</td>
+                        <td>Mato Grosso do Sul</td>
                         <td class="text-end num">521.922</td>
                       </tr>
                       <tr>
                         <td>9</td>
                         <td>Rio Verde de Mato Grosso</td>
-                        <td>MS</td>
+                        <td>Mato Grosso do Sul</td>
                         <td class="text-end num">484.129</td>
                       </tr>
                       <tr>
                         <td>10</td>
                         <td>Água Clara</td>
-                        <td>MS</td>
+                        <td>Mato Grosso do Sul</td>
                         <td class="text-end num">481.470</td>
                       </tr>
                     </tbody>
