@@ -669,8 +669,8 @@
         height: 300px;
     }
 
-    .chart-area--rosca {
-        max-height: 280px;
+    .chart-area.chart-area--rosca {
+        height: clamp(240px, 70vw, 280px);
     }
 
     .chart-legend {
