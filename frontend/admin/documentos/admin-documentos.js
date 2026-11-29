@@ -30,7 +30,6 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const FALLBACK_COVER_URL = "/public/img/logo.avif";
 
 const elements = {
-  userName: document.querySelector("#admin-user-name"),
   logout: document.querySelector("#logout-button"),
   add: document.querySelector("#add-document"),
   search: document.querySelector("#admin-search"),
@@ -231,7 +230,6 @@ async function ensureSession() {
       redirectToLogin();
       return false;
     }
-    elements.userName.textContent = "Não foi possível verificar a sessão";
     elements.errorMessage.textContent = operationErrorMessage(error, "verificar a sessão");
     setListView("error");
     return false;
