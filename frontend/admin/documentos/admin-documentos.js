@@ -224,8 +224,7 @@ async function ensureSession() {
   // Nenhuma operação administrativa começa antes de confirmar a sessão e obter
   // o token CSRF eventualmente devolvido por `/api/auth/me`.
   try {
-    const session = await authService.me();
-    elements.userName.textContent = `Olá, ${session.user.name}`;
+    await authService.me();
     return true;
   } catch (error) {
     if (error.status === 401) {
