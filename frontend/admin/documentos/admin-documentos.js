@@ -25,7 +25,7 @@ import {
  */
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const MAX_PDF_SIZE = 20 * 1024 * 1024;
+const MAX_PDF_SIZE = 200 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const FALLBACK_COVER_URL = "/public/img/logo.avif";
 
@@ -421,7 +421,7 @@ function validateForm() {
     setFieldError(elements.pdf, "Selecione exclusivamente um arquivo PDF.");
     valid = false;
   } else if (pdfFile && pdfFile.size > MAX_PDF_SIZE) {
-    setFieldError(elements.pdf, "O PDF deve ter no máximo 20 MB.");
+    setFieldError(elements.pdf, "O PDF deve ter no máximo 200 MB.");
     valid = false;
   }
   return valid;
